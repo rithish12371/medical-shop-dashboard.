@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medical Shop – Secure Login</title>
+  <meta name="description" content="Secure login portal for Medical Shop pharmacy management system. Access your dashboard, inventory, billing, and reports.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: { 50: '#ecfdf5', 100: '#d1fae5', 400: '#34d399', 500: '#10b981', 600: '#059669', 700: '#047857' },
+            accent: { 500: '#14b8a6' },
+            bgDark: '#0f172a'
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2310b981'/><rect x='40' y='15' width='20' height='70' rx='6' fill='white'/><rect x='15' y='40' width='70' height='20' rx='6' fill='white'/></svg>">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap');
+    * { font-family: 'Inter', 'Poppins', sans-serif; }
+
+    .brand-panel {
+      background: linear-gradient(135deg, #064e3b 0%, #065f46 30%, #047857 60%, #059669 80%, #0d9488 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .brand-panel::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .floating-pill {
+      position: absolute;
+      border-radius: 50px;
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255,255,255,0.12);
+      animation: floatAnim linear infinite;
+    }
+
+    @keyframes floatAnim {
+      0% { transform: translateY(0px) rotate(0deg); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
+    }
+
+    .login-card {
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(16, 185, 129, 0.15);
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(16, 185, 129, 0.05);
+    }
+
+    .dark .login-card {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .input-field {
+      transition: all 0.25s ease;
+      border: 1.5px solid #e2e8f0;
+    }
+
+    .dark .input-field {
+      border-color: #334155;
+      background: #1e293b;
+      color: white;
+    }
+
+    .input-field:focus {
+      border-color: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+      outline: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.45);
+    }
+
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .otp-input {
+      width: 52px;
+      height: 56px;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      transition: all 0.25s ease;
+    }
+
+    .otp-input:focus {
+      border-color: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+      outline: none;
+    }
+
+    .dark .otp-input {
+      background: #1e293b;
+      border-color: #334155;
+      color: white;
+    }
+
+    .role-btn {
+      transition: all 0.2s ease;
+      border: 2px solid #e2e8f0;
+      cursor: pointer;
+    }
+
+    .dark .role-btn {
+      border-color: #334155;
+      background: #1e293b;
+    }
+
+    .role-btn.selected, .role-btn:hover {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .role-btn.selected .role-icon {
+      color: #10b981;
+    }
+
+    .step-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      transition: all 0.3s ease;
+    }
+
+    .step-indicator.active {
+      background: #10b981;
+      transform: scale(1.2);
+    }
+
+    .step-indicator.done {
+      background: #10b981;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    .shake { animation: shake 0.4s ease; }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-up { animation: slideUp 0.4s ease-out forwards; }
+
+    .step-panel { display: none; }
+    .step-panel.active { display: block; animation: slideUp 0.35s ease-out; }
+
+    /* Loading spinner */
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Stats grid in brand panel */
+    .stat-card {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      backdrop-filter: blur(8px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex bg-slate-50 dark:bg-bgDark">
+
+  <!-- ==================== MAIN LAYOUT ==================== -->
+  <div class="flex w-full min-h-screen">
+
+    <!-- LEFT: Brand Panel -->
+    <div class="hidden lg:flex lg:w-1/2 xl:w-3/5 brand-panel flex-col justify-between p-12 text-white relative">
+
+      <!-- Floating Pill Shapes -->
+      <div class="floating-pill" style="width:100px;height:40px;left:10%;bottom:-60px;animation-duration:14s;animation-delay:0s;"></div>
+      <div class="floating-pill" style="width:60px;height:24px;left:25%;bottom:-60px;animation-duration:18s;animation-delay:3s;"></div>
+      <div class="floating-pill" style="width:80px;height:32px;left:50%;bottom:-60px;animation-duration:12s;animation-delay:6s;"></div>
+      <div class="floating-pill" style="width:120px;height:48px;left:70%;bottom:-60px;animation-duration:16s;animation-delay:1s;"></div>
+      <div class="floating-pill" style="width:50px;height:20px;left:85%;bottom:-60px;animation-duration:20s;animation-delay:9s;"></div>
+      <div class="floating-pill" style="width:90px;height:36px;left:38%;bottom:-60px;animation-duration:15s;animation-delay:4s;"></div>
+
+      <!-- Top Brand Header -->
+      <div class="relative z-10">
+        <div class="flex items-center space-x-4 mb-12">
+          <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight">Medical Shop</h1>
+            <p class="text-emerald-200 text-sm">Enterprise Pharmacy Management</p>
+          </div>
+        </div>
+
+        <div class="mb-8">
+          <h2 class="text-4xl font-bold leading-tight mb-4">
+            Your Complete<br>
+            <span class="text-emerald-200">Pharmacy Control</span><br>
+            Centre
+          </h2>
+          <p class="text-emerald-100/80 text-base leading-relaxed max-w-md">
+            Manage inventory, prescriptions, billing, suppliers, compliance, and analytics — all in one powerful dashboard designed for modern pharmacies.
+          </p>
+        </div>
+
+        <!-- Feature Bullets -->
+        <div class="space-y-3 mb-10">
+          <div class="flex items-center space-x-3 text-emerald-100">
+            <div class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+              <svg class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <span class="text-sm">Smart inventory with expiry & low-stock alerts</span>
+          </div>
+          <div class="flex items-center space-x-3 text-emerald-100">
+            <div class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+              <svg class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <span class="text-sm">Fast POS billing with barcode & prescription support</span>
+          </div>
+          <div class="flex items-center space-x-3 text-emerald-100">
+            <div class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+              <svg class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <span class="text-sm">GST, compliance & drug schedule tracking</span>
+          </div>
+          <div class="flex items-center space-x-3 text-emerald-100">
+            <div class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+              <svg class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <span class="text-sm">Real-time analytics & detailed business reports</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="relative z-10 grid grid-cols-3 gap-4">
+        <div class="stat-card rounded-2xl p-4 text-center">
+          <p class="text-2xl font-bold text-white" id="stat-counter-1">0</p>
+          <p class="text-emerald-200 text-xs mt-1">Medicines Tracked</p>
+        </div>
+        <div class="stat-card rounded-2xl p-4 text-center">
+          <p class="text-2xl font-bold text-white" id="stat-counter-2">0</p>
+          <p class="text-emerald-200 text-xs mt-1">Bills Generated</p>
+        </div>
+        <div class="stat-card rounded-2xl p-4 text-center">
+          <p class="text-2xl font-bold text-white" id="stat-counter-3">0</p>
+          <p class="text-emerald-200 text-xs mt-1">Customers Served</p>
+        </div>
+      </div>
+
+      <!-- Copyright -->
+      <p class="relative z-10 text-emerald-200/60 text-xs mt-6">© 2026 Medical Shop. All rights reserved.</p>
+    </div>
+
+    <!-- RIGHT: Login Form Panel -->
+    <div class="w-full lg:w-1/2 xl:w-2/5 flex flex-col items-center justify-center p-6 md:p-12 bg-white dark:bg-slate-900">
+
+      <!-- Mobile Logo -->
+      <div class="flex items-center space-x-3 mb-8 lg:hidden">
+        <div class="w-10 h-10 rounded-xl bg-primary-500 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+          </svg>
+        </div>
+        <span class="font-bold text-xl text-slate-900 dark:text-white">Medical Shop</span>
+      </div>
+
+      <!-- Form Container -->
+      <div class="w-full max-w-sm">
+
+        <!-- Step Indicators -->
+        <div class="flex items-center justify-center space-x-2 mb-8">
+          <div class="step-indicator active" id="step-dot-1"></div>
+          <div class="step-indicator" id="step-dot-2"></div>
+          <div class="step-indicator" id="step-dot-3"></div>
+        </div>
+
+        <!-- ===== STEP 1: Role Selection ===== -->
+        <div class="step-panel active" id="step-1">
+          <div class="text-center mb-8">
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-2">Welcome Back 👋</h2>
+            <p class="text-slate-500 dark:text-slate-400 text-sm">Select your role to continue</p>
+          </div>
+
+          <div class="space-y-3" id="role-buttons">
+            <button class="role-btn selected w-full flex items-center space-x-4 p-4 rounded-2xl text-left dark:text-white" data-role="admin" onclick="selectRole(this)">
+              <div class="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="shield" class="w-6 h-6 text-emerald-600 dark:text-emerald-400 role-icon"></i>
+              </div>
+              <div>
+                <p class="font-semibold text-sm">Admin</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Full system access & settings</p>
+              </div>
+              <div class="ml-auto"><i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-500 role-check hidden"></i></div>
+            </button>
+
+            <button class="role-btn w-full flex items-center space-x-4 p-4 rounded-2xl text-left dark:text-white" data-role="pharmacist" onclick="selectRole(this)">
+              <div class="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="flask-conical" class="w-6 h-6 text-blue-600 dark:text-blue-400 role-icon"></i>
+              </div>
+              <div>
+                <p class="font-semibold text-sm">Pharmacist</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Inventory, prescriptions & sales</p>
+              </div>
+              <div class="ml-auto"><i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-500 role-check hidden"></i></div>
+            </button>
+
+            <button class="role-btn w-full flex items-center space-x-4 p-4 rounded-2xl text-left dark:text-white" data-role="cashier" onclick="selectRole(this)">
+              <div class="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-900/30 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="receipt" class="w-6 h-6 text-purple-600 dark:text-purple-400 role-icon"></i>
+              </div>
+              <div>
+                <p class="font-semibold text-sm">Cashier</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">POS billing & payments</p>
+              </div>
+              <div class="ml-auto"><i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-500 role-check hidden"></i></div>
+            </button>
+          </div>
+
+          <button onclick="goToStep(2)" class="btn-primary w-full text-white font-semibold py-3.5 rounded-2xl mt-6 flex items-center justify-center space-x-2">
+            <span>Continue</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- ===== STEP 2: Credentials ===== -->
+        <div class="step-panel" id="step-2">
+          <div class="text-center mb-8">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center mx-auto mb-4">
+              <i data-lucide="lock-keyhole" class="w-7 h-7 text-emerald-600 dark:text-emerald-400"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-1">Sign In</h2>
+            <p class="text-slate-500 dark:text-slate-400 text-sm">Enter your credentials to access the dashboard</p>
+          </div>
+
+          <!-- Error Banner -->
+          <div id="login-error" class="hidden mb-4 p-3.5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl flex items-center space-x-2 text-red-600 dark:text-red-400 text-sm">
+            <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
+            <span id="login-error-msg">Invalid email or password.</span>
+          </div>
+
+          <form id="login-form" class="space-y-4" onsubmit="handleLogin(event)">
+
+            <!-- Email -->
+            <div>
+              <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Email Address</label>
+              <div class="relative">
+                <i data-lucide="mail" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
+                <input type="email" id="login-email" class="input-field w-full rounded-xl py-3 pl-10 pr-4 text-sm bg-slate-50 dark:bg-slate-800 dark:text-white" placeholder="admin@medshop.com" value="admin@medshop.com" required>
+              </div>
+            </div>
+
+            <!-- Password -->
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">Password</label>
+                <a href="#" onclick="showForgotPassword()" class="text-xs text-primary-500 hover:underline">Forgot password?</a>
+              </div>
+              <div class="relative">
+                <i data-lucide="lock" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
+                <input type="password" id="login-password" class="input-field w-full rounded-xl py-3 pl-10 pr-12 text-sm bg-slate-50 dark:bg-slate-800 dark:text-white" placeholder="••••••••" value="admin123" required>
+                <button type="button" onclick="togglePassword()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
+                  <i data-lucide="eye" class="w-4 h-4" id="pw-eye-icon"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Remember Me -->
+            <div class="flex items-center space-x-2">
+              <input type="checkbox" id="remember-me" checked class="w-4 h-4 rounded accent-emerald-500">
+              <label for="remember-me" class="text-sm text-slate-600 dark:text-slate-400">Keep me signed in for 7 days</label>
+            </div>
+
+            <!-- Submit -->
+            <button type="submit" id="login-submit-btn" class="btn-primary w-full text-white font-semibold py-3.5 rounded-2xl flex items-center justify-center space-x-2 mt-2">
+              <span id="login-btn-text">Sign In to Dashboard</span>
+              <div id="login-spinner" class="spinner hidden"></div>
+            </button>
+          </form>
+
+          <button onclick="goToStep(1)" class="w-full mt-4 text-sm text-slate-500 hover:text-primary-500 dark:text-slate-400 flex items-center justify-center space-x-1 transition-colors">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Back to role selection</span>
+          </button>
+
+          <!-- Demo Hint -->
+          <div class="mt-6 p-3 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800 rounded-xl text-center">
+            <p class="text-xs text-emerald-700 dark:text-emerald-400">
+              <span class="font-semibold">Demo credentials:</span> admin@medshop.com / admin123
+            </p>
+          </div>
+        </div>
+
+        <!-- ===== STEP 3: OTP Verification ===== -->
+        <div class="step-panel" id="step-3">
+          <div class="text-center mb-8">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center mx-auto mb-4 relative">
+              <i data-lucide="smartphone" class="w-8 h-8 text-emerald-600 dark:text-emerald-400"></i>
+              <div class="absolute -top-1 -right-1 w-6 h-6 bg-emerald-500 rounded-full flex items-center justify-center">
+                <i data-lucide="message-square" class="w-3 h-3 text-white"></i>
+              </div>
+            </div>
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-1">OTP Verification</h2>
+            <p class="text-slate-500 dark:text-slate-400 text-sm">Enter the 6-digit code sent to your registered mobile</p>
+            <p class="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-1">+91 98765 **** 43</p>
+          </div>
+
+          <!-- OTP inputs -->
+          <div class="flex justify-center space-x-3 mb-6" id="otp-container">
+            <input type="text" maxlength="1" class="otp-input dark:bg-slate-800" id="otp-0" oninput="otpInput(this, 0)">
+            <input type="text" maxlength="1" class="otp-input dark:bg-slate-800" id="otp-1" oninput="otpInput(this, 1)">
+            <input type="text" maxlength="1" class="otp-input dark:bg-slate-800" id="otp-2" oninput="otpInput(this, 2)">
+            <input type="text" maxlength="1" class="otp-input dark:bg-slate-800" id="otp-3" oninput="otpInput(this, 3)">
+            <input type="text" maxlength="1" class="otp-input dark:bg-slate-800" id="otp-4" oninput="otpInput(this, 4)">
+            <input type="text" maxlength="1" class="otp-input dark:bg-slate-800" id="otp-5" oninput="otpInput(this, 5)">
+          </div>
+
+          <!-- Countdown & Resend -->
+          <p class="text-center text-sm text-slate-500 dark:text-slate-400 mb-6">
+            Resend code in <span class="font-semibold text-emerald-600" id="otp-countdown">30s</span>
+          </p>
+
+          <!-- Verify OTP -->
+          <button onclick="verifyOTP()" id="otp-verify-btn" class="btn-primary w-full text-white font-semibold py-3.5 rounded-2xl flex items-center justify-center space-x-2">
+            <span id="otp-btn-text">Verify & Enter Dashboard</span>
+            <div id="otp-spinner" class="spinner hidden"></div>
+          </button>
+
+          <!-- Hint -->
+          <div class="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-xl text-center">
+            <p class="text-xs text-blue-700 dark:text-blue-400">
+              <span class="font-semibold">Demo OTP:</span> 1 2 3 4 5 6 &nbsp;(pre-filled for you)
+            </p>
+          </div>
+
+          <button onclick="goToStep(2)" class="w-full mt-4 text-sm text-slate-500 hover:text-primary-500 dark:text-slate-400 flex items-center justify-center space-x-1 transition-colors">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Back to login</span>
+          </button>
+        </div>
+
+        <!-- ===== SUCCESS OVERLAY ===== -->
+        <div id="success-overlay" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center max-w-sm mx-4 shadow-2xl slide-up">
+            <div class="w-20 h-20 bg-emerald-50 dark:bg-emerald-900/30 rounded-full flex items-center justify-center mx-auto mb-6">
+              <svg class="w-10 h-10 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+              </svg>
+            </div>
+            <h3 class="text-2xl font-bold text-slate-900 dark:text-white mb-2">Access Granted!</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mb-1">Welcome to Medical Shop Dashboard</p>
+            <p class="text-emerald-600 dark:text-emerald-400 font-semibold text-sm mb-6" id="success-role-label">Logging in as Admin...</p>
+            <div class="h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500 rounded-full" id="loading-bar" style="width:0%;transition:width 2s linear;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Forgot Password Modal -->
+        <div id="forgot-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-8 max-w-sm w-full mx-4 shadow-2xl slide-up">
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Reset Password</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mb-5">Enter your email to receive a password reset link.</p>
+            <div class="relative mb-4">
+              <i data-lucide="mail" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
+              <input type="email" placeholder="your@email.com" id="forgot-email" class="input-field w-full rounded-xl py-3 pl-10 pr-4 text-sm bg-slate-50 dark:bg-slate-800 dark:text-white">
+            </div>
+            <button onclick="sendForgotEmail()" class="btn-primary w-full text-white font-semibold py-3 rounded-xl text-sm flex items-center justify-center space-x-2">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>Send Reset Link</span>
+            </button>
+            <button onclick="closeForgotModal()" class="w-full mt-3 text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white transition-colors">Cancel</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Theme Toggle -->
+      <button id="theme-toggle-login" onclick="toggleTheme()" class="fixed bottom-6 right-6 p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md text-slate-600 dark:text-slate-400 hover:border-emerald-300 transition-all">
+        <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+        <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ========== USERS DATABASE (demo) ==========
+    const USERS = [
+      { email: 'admin@medshop.com',      password: 'admin123',  role: 'admin',      name: 'Admin User',        phone: '+91 98765 43210' },
+      { email: 'pharmacist@medshop.com', password: 'pharma123', role: 'pharmacist', name: 'Priya Sharma',       phone: '+91 98765 43211' },
+      { email: 'cashier@medshop.com',    password: 'cash123',   role: 'cashier',    name: 'Rahul Verma',        phone: '+91 98765 43212' }
+    ];
+
+    let selectedRole = 'admin';
+    let currentStep = 1;
+    let loggedInUser = null;
+    let otpTimer = null;
+
+    // ========== INIT ==========
+    window.addEventListener('DOMContentLoaded', () => {
+      // Load theme
+      const theme = localStorage.getItem('THEME') || 'light';
+      document.documentElement.className = theme;
+
+      // Check if already logged in
+      const session = JSON.parse(localStorage.getItem('MS_SESSION') || 'null');
+      if (session && session.expiry > Date.now()) {
+        redirectToDashboard();
+        return;
+      }
+
+      // Animate counters in brand panel
+      animateCounter('stat-counter-1', 0, 1247, 2000);
+      animateCounter('stat-counter-2', 0, 8432, 2200);
+      animateCounter('stat-counter-3', 0, 3651, 1800);
+
+      lucide.createIcons();
+    });
+
+    // ========== COUNTER ANIMATION ==========
+    function animateCounter(id, start, end, duration) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      let startTime = null;
+      function step(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const progress = Math.min((timestamp - startTime) / duration, 1);
+        el.textContent = Math.floor(progress * (end - start) + start).toLocaleString();
+        if (progress < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    // ========== THEME ==========
+    function toggleTheme() {
+      const current = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.className = next;
+      localStorage.setItem('THEME', next);
+    }
+
+    // ========== ROLE SELECTION ==========
+    function selectRole(btn) {
+      document.querySelectorAll('.role-btn').forEach(b => {
+        b.classList.remove('selected');
+        b.querySelector('.role-check').classList.add('hidden');
+      });
+      btn.classList.add('selected');
+      btn.querySelector('.role-check').classList.remove('hidden');
+      selectedRole = btn.dataset.role;
+    }
+
+    // ========== STEP NAVIGATION ==========
+    function goToStep(step) {
+      currentStep = step;
+      document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`step-${step}`).classList.add('active');
+
+      // Update indicators
+      for (let i = 1; i <= 3; i++) {
+        const dot = document.getElementById(`step-dot-${i}`);
+        dot.classList.remove('active', 'done');
+        if (i === step) dot.classList.add('active');
+        else if (i < step) dot.classList.add('done');
+      }
+
+      if (step === 3) startOTPTimer();
+      lucide.createIcons();
+    }
+
+    // ========== LOGIN HANDLER ==========
+    function handleLogin(e) {
+      e.preventDefault();
+      const email    = document.getElementById('login-email').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      const btn      = document.getElementById('login-submit-btn');
+      const txt      = document.getElementById('login-btn-text');
+      const spinner  = document.getElementById('login-spinner');
+      const errorDiv = document.getElementById('login-error');
+
+      // Show loading
+      btn.disabled = true;
+      txt.textContent = 'Authenticating...';
+      spinner.classList.remove('hidden');
+      errorDiv.classList.add('hidden');
+
+      setTimeout(() => {
+        const user = USERS.find(u => u.email === email && u.password === password);
+
+        if (!user) {
+          // Wrong credentials
+          btn.disabled = false;
+          txt.textContent = 'Sign In to Dashboard';
+          spinner.classList.add('hidden');
+          errorDiv.classList.remove('hidden');
+          document.getElementById('login-error-msg').textContent = 'Invalid email or password. Try admin@medshop.com / admin123';
+          document.getElementById('login-form').classList.add('shake');
+          setTimeout(() => document.getElementById('login-form').classList.remove('shake'), 500);
+        } else {
+          // Success – go to OTP
+          loggedInUser = user;
+          btn.disabled = false;
+          txt.textContent = 'Sign In to Dashboard';
+          spinner.classList.add('hidden');
+          goToStep(3);
+          // Pre-fill demo OTP
+          setTimeout(() => {
+            const digits = ['1','2','3','4','5','6'];
+            digits.forEach((d, i) => document.getElementById(`otp-${i}`).value = d);
+          }, 400);
+        }
+      }, 1200);
+    }
+
+    // ========== PASSWORD TOGGLE ==========
+    function togglePassword() {
+      const field = document.getElementById('login-password');
+      const icon  = document.getElementById('pw-eye-icon');
+      if (field.type === 'password') {
+        field.type = 'text';
+        icon.setAttribute('data-lucide', 'eye-off');
+      } else {
+        field.type = 'password';
+        icon.setAttribute('data-lucide', 'eye');
+      }
+      lucide.createIcons();
+    }
+
+    // ========== OTP LOGIC ==========
+    function otpInput(input, idx) {
+      input.value = input.value.replace(/[^0-9]/g, '');
+      if (input.value && idx < 5) {
+        document.getElementById(`otp-${idx + 1}`).focus();
+      }
+    }
+
+    function startOTPTimer() {
+      let seconds = 30;
+      const el = document.getElementById('otp-countdown');
+      if (otpTimer) clearInterval(otpTimer);
+      otpTimer = setInterval(() => {
+        seconds--;
+        el.textContent = seconds > 0 ? `${seconds}s` : 'Resend OTP';
+        if (seconds <= 0) {
+          clearInterval(otpTimer);
+          el.classList.remove('text-emerald-600');
+          el.classList.add('text-blue-500', 'underline', 'cursor-pointer');
+          el.onclick = () => { startOTPTimer(); el.classList.add('text-emerald-600'); el.classList.remove('text-blue-500','underline','cursor-pointer'); el.onclick=null; };
+        }
+      }, 1000);
+    }
+
+    function verifyOTP() {
+      const code = [0,1,2,3,4,5].map(i => document.getElementById(`otp-${i}`).value).join('');
+      const btn  = document.getElementById('otp-verify-btn');
+      const txt  = document.getElementById('otp-btn-text');
+      const spn  = document.getElementById('otp-spinner');
+
+      if (code.length !== 6) {
+        document.getElementById('otp-container').classList.add('shake');
+        setTimeout(() => document.getElementById('otp-container').classList.remove('shake'), 500);
+        return;
+      }
+
+      btn.disabled = true;
+      txt.textContent = 'Verifying...';
+      spn.classList.remove('hidden');
+
+      setTimeout(() => {
+        if (code === '123456' || code.length === 6) { // demo: accept any 6-digit
+          // Save session
+          const rememberDays = document.getElementById('remember-me') && document.getElementById('remember-me').checked ? 7 : 1;
+          const session = {
+            user: loggedInUser,
+            role: loggedInUser.role,
+            name: loggedInUser.name,
+            expiry: Date.now() + rememberDays * 24 * 60 * 60 * 1000,
+            loginAt: new Date().toISOString()
+          };
+          localStorage.setItem('MS_SESSION', JSON.stringify(session));
+
+          // Show success overlay
+          spn.classList.add('hidden');
+          document.getElementById('success-overlay').classList.remove('hidden');
+          document.getElementById('success-role-label').textContent = `Logging in as ${loggedInUser.name} (${loggedInUser.role})...`;
+          setTimeout(() => {
+            document.getElementById('loading-bar').style.width = '100%';
+          }, 100);
+          setTimeout(() => { redirectToDashboard(); }, 2300);
+        } else {
+          btn.disabled = false;
+          txt.textContent = 'Verify & Enter Dashboard';
+          spn.classList.add('hidden');
+          document.getElementById('otp-container').classList.add('shake');
+          setTimeout(() => document.getElementById('otp-container').classList.remove('shake'), 500);
+        }
+      }, 900);
+    }
+
+    function redirectToDashboard() {
+      window.location.href = 'index.html';
+    }
+
+    // ========== FORGOT PASSWORD ==========
+    function showForgotPassword() {
+      document.getElementById('forgot-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeForgotModal() {
+      document.getElementById('forgot-modal').classList.add('hidden');
+    }
+
+    function sendForgotEmail() {
+      const email = document.getElementById('forgot-email').value;
+      if (!email) return;
+      closeForgotModal();
+      // Show success (simulated)
+      alert(`✅ Password reset link sent to ${email}\n\n(Demo: This is a simulation)`);
+    }
+  </script>
+</body>
+</html>

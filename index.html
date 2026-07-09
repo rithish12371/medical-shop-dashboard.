@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medical Shop - Enterprise Management Dashboard</title>
+  <meta name="description" content="Enterprise pharmacy management dashboard for inventory, billing, prescriptions, compliance and analytics.">
+  <!-- Favicon: SVG medical cross (fixes 404) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2310b981'/><rect x='40' y='15' width='20' height='70' rx='6' fill='white'/><rect x='15' y='40' width='70' height='20' rx='6' fill='white'/></svg>">
+  <!-- Auth Guard: redirect to login if no valid session -->
+  <script>
+    (function() {
+      var theme = localStorage.getItem('THEME') || 'light';
+      document.documentElement.className = theme;
+      var session = JSON.parse(localStorage.getItem('MS_SESSION') || 'null');
+      if (!session || session.expiry <= Date.now()) {
+        window.location.replace('login.html');
+      }
+    })();
+  </script>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981', // Emerald Green
+              600: '#059669',
+              700: '#047857',
+            },
+            secondary: {
+              500: '#2563eb', // Blue
+              600: '#1d4ed8'
+            },
+            accent: {
+              500: '#14b8a6', // Teal
+              600: '#0d9488'
+            },
+            warning: '#f59e0b',
+            danger: '#ef4444',
+            success: '#22c55e',
+            bgLight: '#f8fafc',
+            bgDark: '#0f172a'
+          },
+          borderRadius: {
+            '2xl': '16px'
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- ApexCharts CDN (Beautiful charts with smooth tooltips & transitions) -->
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+</head>
+<body class="bg-bgLight text-slate-800 dark:bg-bgDark dark:text-slate-100 min-h-screen flex transition-colors duration-300">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside id="sidebar" class="bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 w-64 fixed inset-y-0 left-0 z-30 flex flex-col justify-between transition-all duration-300 shadow-sm">
+    <div>
+      <!-- Sidebar Header -->
+      <div class="flex items-center justify-between px-6 py-5 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center space-x-3">
+          <div class="bg-primary-500 text-white p-2 rounded-xl shadow-md shadow-primary-500/20">
+            <i data-lucide="activity" class="w-6 h-6"></i>
+          </div>
+          <span class="font-bold text-lg tracking-tight text-slate-900 dark:text-white sidebar-title">Medical Shop</span>
+        </div>
+        <button id="sidebar-collapse-btn" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="chevron-left" class="w-5 h-5" id="collapse-icon"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav class="px-3 py-4 space-y-1">
+        <a href="#" data-page="dashboard" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl text-primary-500 bg-primary-50 dark:bg-primary-500/10 font-medium transition-all">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span class="sidebar-text">Dashboard</span>
+        </a>
+        <a href="#" data-page="pos" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-primary-500 dark:hover:text-primary-400 transition-all">
+          <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+          <span class="sidebar-text">POS Billing</span>
+        </a>
+        <a href="#" data-page="inventory" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-primary-500 dark:hover:text-primary-400 transition-all">
+          <i data-lucide="pill" class="w-5 h-5"></i>
+          <span class="sidebar-text">Inventory</span>
+        </a>
+        <a href="#" data-page="prescriptions" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-primary-500 dark:hover:text-primary-400 transition-all">
+          <i data-lucide="file-text" class="w-5 h-5"></i>
+          <span class="sidebar-text">Prescriptions</span>
+        </a>
+        <a href="#" data-page="customers" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-primary-500 dark:hover:text-primary-400 transition-all">
+          <i data-lucide="users" class="w-5 h-5"></i>
+          <span class="sidebar-text">Customers</span>
+        </a>
+        <a href="#" data-page="doctors" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-primary-500 dark:hover:text-primary-400 transition-all">
+          <i data-lucide="stethoscope" class="w-5 h-5"></i>
+          <span class="sidebar-text">Doctors</span>
+        </a>
+        <a href="#" data-page="payments" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-primary-500 dark:hover:text-primary-400 transition-all">
+          <i data-lucide="credit-card" class="w-5 h-5"></i>
+          <span class="sidebar-text">Payments</span>
+        </a>
+        <a href="#" data-page="suppliers" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-primary-500 dark:hover:text-primary-400 transition-all">
+          <i data-lucide="truck" class="w-5 h-5"></i>
+          <span class="sidebar-text">Suppliers & PO</span>
+        </a>
+        <a href="#" data-page="compliance" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-primary-500 dark:hover:text-primary-400 transition-all">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+          <span class="sidebar-text">Compliance Logs</span>
+        </a>
+        <a href="#" data-page="reports" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-primary-500 dark:hover:text-primary-400 transition-all">
+          <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+          <span class="sidebar-text">Reports</span>
+        </a>
+        <a href="#" data-page="staff" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-primary-500 dark:hover:text-primary-400 transition-all">
+          <i data-lucide="user-cog" class="w-5 h-5"></i>
+          <span class="sidebar-text">Staff & Audit</span>
+        </a>
+        <a href="#" data-page="settings" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-primary-500 dark:hover:text-primary-400 transition-all">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <span class="sidebar-text">Settings</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="p-4 border-t border-slate-100 dark:border-slate-800">
+      <div class="flex items-center space-x-3 p-2 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
+        <div class="w-10 h-10 rounded-lg bg-emerald-500 flex items-center justify-center text-white font-bold">
+          AD
+        </div>
+        <div class="sidebar-text flex-1 min-w-0">
+          <h4 class="text-sm font-semibold truncate text-slate-900 dark:text-white" id="user-display-name">Admin Admin</h4>
+          <span class="text-xs text-slate-500 truncate block capitalize" id="user-display-role">Pharmacist</span>
+        </div>
+        <button id="logout-btn" class="p-1 hover:text-danger rounded-lg transition-colors">
+          <i data-lucide="log-out" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN CONTENT WRAPPER ================= -->
+  <main id="main-content" class="flex-1 ml-64 p-8 transition-all duration-300 min-h-screen flex flex-col justify-between">
+    <div>
+      <!-- ================= HEADER / TOP NAVBAR ================= -->
+      <header class="flex flex-col md:flex-row md:items-center justify-between mb-8 pb-4 border-b border-slate-200 dark:border-slate-800 sticky top-0 bg-bgLight/80 dark:bg-bgDark/80 backdrop-blur-md z-20">
+        <div>
+          <div class="flex items-center gap-3">
+            <h1 class="text-2xl font-bold text-slate-950 dark:text-white" id="page-title">Dashboard</h1>
+            <!-- Real-time clock badge -->
+            <span id="live-clock" class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-lg">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse inline-block"></span>
+              <span id="clock-time">--:--:--</span>
+            </span>
+          </div>
+          <p class="text-slate-500 dark:text-slate-400 text-sm mt-0.5" id="page-subtitle">Welcome back, <span id="header-user-name">Admin</span>. Here is today's pharmacy update.</p>
+        </div>
+
+
+        <!-- Header Actions -->
+        <div class="flex items-center space-x-4 mt-4 md:mt-0">
+          <!-- Global Search -->
+          <div class="relative w-64">
+            <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"></i>
+            <input type="text" id="global-search" placeholder="Search medicines, bills..." class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:border-primary-500 dark:focus:border-primary-400 shadow-sm transition-all">
+            <!-- Autocomplete Results -->
+            <div id="global-search-results" class="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 overflow-hidden hidden max-h-72 overflow-y-auto"></div>
+          </div>
+
+          <!-- Light/Dark Mode Switcher -->
+          <button id="theme-toggle" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-all">
+            <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+            <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+          </button>
+
+          <!-- System Notifications -->
+          <div class="relative">
+            <button id="notif-bell-btn" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-all relative">
+              <i data-lucide="bell" class="w-5 h-5"></i>
+              <span id="notif-badge" class="absolute top-1 right-1 w-2.5 h-2.5 bg-danger rounded-full pulse-warning hidden"></span>
+            </button>
+
+            <!-- Notifications Dropdown -->
+            <div id="notif-dropdown" class="absolute right-0 mt-3 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden hidden">
+              <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-800">
+                <span class="font-bold text-slate-900 dark:text-white">Notifications</span>
+                <button id="mark-all-read" class="text-xs text-primary-500 hover:underline">Mark read</button>
+              </div>
+              <div id="notif-list" class="max-h-72 overflow-y-auto">
+                <!-- Loaded Dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ================= PANELS (PAGES) ================= -->
+
+      <!-- 1. HOME DASHBOARD PANEL -->
+      <section id="dashboard-panel" class="page-transition space-y-8">
+        <!-- KPI Card Grid -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+          <div class="glass-card p-6 rounded-2xl shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Today's Sales</span>
+              <div class="p-2 rounded-lg bg-emerald-500/10 text-emerald-500">
+                <i data-lucide="trending-up" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <h3 class="text-2xl font-bold mt-4 text-slate-950 dark:text-white" id="kpi-today-sales">₹0.00</h3>
+            <p class="text-xs text-emerald-500 font-medium mt-1 flex items-center gap-1">
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              <span>+12.5% from yesterday</span>
+            </p>
+          </div>
+
+          <div class="glass-card p-6 rounded-2xl shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Monthly Revenue</span>
+              <div class="p-2 rounded-lg bg-blue-500/10 text-blue-500">
+                <i data-lucide="wallet" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <h3 class="text-2xl font-bold mt-4 text-slate-950 dark:text-white" id="kpi-monthly-rev">₹0.00</h3>
+            <p class="text-xs text-emerald-500 font-medium mt-1 flex items-center gap-1">
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              <span>+8.2% from last month</span>
+            </p>
+          </div>
+
+          <div class="glass-card p-6 rounded-2xl shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Low Stock Medicines</span>
+              <div class="p-2 rounded-lg bg-warning/10 text-warning">
+                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <h3 class="text-2xl font-bold mt-4 text-slate-950 dark:text-white" id="kpi-low-stock">0</h3>
+            <p class="text-xs text-warning font-medium mt-1">Requires reorder attention</p>
+          </div>
+
+          <div class="glass-card p-6 rounded-2xl shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Expiring Batch Alerts</span>
+              <div class="p-2 rounded-lg bg-danger/10 text-danger">
+                <i data-lucide="calendar" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <h3 class="text-2xl font-bold mt-4 text-slate-950 dark:text-white" id="kpi-expiring">0</h3>
+            <p class="text-xs text-danger font-medium mt-1">Expired or near expiry</p>
+          </div>
+        </div>
+
+        <!-- Quick Action Panel & Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <!-- Charts -->
+          <div class="lg:col-span-2 space-y-8">
+            <!-- Revenue Chart -->
+            <div class="glass-card p-6 rounded-2xl shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <h4 class="font-bold text-lg text-slate-900 dark:text-white">Revenue Trend</h4>
+                <div class="flex space-x-2">
+                  <button class="px-3 py-1 bg-primary-500 text-white text-xs font-semibold rounded-lg">Weekly</button>
+                  <button class="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs rounded-lg">Monthly</button>
+                </div>
+              </div>
+              <div id="revenue-trend-chart" class="w-full h-80"></div>
+            </div>
+
+            <!-- Categories Breakdown & Top Selling medicines grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div class="glass-card p-6 rounded-2xl shadow-sm">
+                <h4 class="font-bold text-lg text-slate-900 dark:text-white mb-4">Inventory Distribution</h4>
+                <div id="category-distribution-chart" class="w-full h-64 flex justify-center items-center"></div>
+              </div>
+              <div class="glass-card p-6 rounded-2xl shadow-sm">
+                <h4 class="font-bold text-lg text-slate-900 dark:text-white mb-4">Top Selling Medicines</h4>
+                <div class="space-y-4" id="top-selling-list">
+                  <!-- Loaded via JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Actions & Recent Activities Sidebar -->
+          <div class="space-y-8">
+            <!-- Quick Action Grid -->
+            <div class="glass-card p-6 rounded-2xl shadow-sm">
+              <h4 class="font-bold text-lg text-slate-900 dark:text-white mb-4">Quick Pharmacy Actions</h4>
+              <div class="grid grid-cols-2 gap-4">
+                <button onclick="switchPage('pos')" class="flex flex-col items-center justify-center p-4 bg-primary-50 dark:bg-primary-500/10 hover:bg-primary-100 rounded-xl text-primary-500 border border-primary-500/10 transition-all group">
+                  <i data-lucide="shopping-bag" class="w-6 h-6 mb-2 group-hover:scale-110 transition-transform"></i>
+                  <span class="text-xs font-semibold">New Invoice</span>
+                </button>
+                <button onclick="openAddMedicineModal()" class="flex flex-col items-center justify-center p-4 bg-accent-50 dark:bg-accent-500/10 hover:bg-accent-100 rounded-xl text-accent-500 border border-accent-500/10 transition-all group">
+                  <i data-lucide="plus-circle" class="w-6 h-6 mb-2 group-hover:scale-110 transition-transform"></i>
+                  <span class="text-xs font-semibold">Add Medicine</span>
+                </button>
+                <button onclick="switchPage('prescriptions')" class="flex flex-col items-center justify-center p-4 bg-blue-50 dark:bg-secondary-500/10 hover:bg-blue-100 rounded-xl text-secondary-500 border border-secondary-500/10 transition-all group">
+                  <i data-lucide="file-plus" class="w-6 h-6 mb-2 group-hover:scale-110 transition-transform"></i>
+                  <span class="text-xs font-semibold">Upload Script</span>
+                </button>
+                <button onclick="openAddCustomerModal()" class="flex flex-col items-center justify-center p-4 bg-purple-50 dark:bg-purple-500/10 hover:bg-purple-100 rounded-xl text-purple-600 border border-purple-500/10 transition-all group">
+                  <i data-lucide="user-plus" class="w-6 h-6 mb-2 group-hover:scale-110 transition-transform"></i>
+                  <span class="text-xs font-semibold">New Customer</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Recent Activities Widget -->
+            <div class="glass-card p-6 rounded-2xl shadow-sm">
+              <h4 class="font-bold text-lg text-slate-900 dark:text-white mb-4">Recent Audit & Activities</h4>
+              <div class="space-y-4 overflow-y-auto max-h-[360px] pr-2" id="dashboard-activity-list">
+                <!-- Dynamically loaded -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. POS BILLING PANEL -->
+      <section id="pos-panel" class="page-transition hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <!-- POS Left Pane: Medicine Search & Quick Catalog Selection -->
+          <div class="lg:col-span-7 flex flex-col space-y-6">
+            <!-- Search & Filter bar -->
+            <div class="glass-card p-5 rounded-2xl shadow-sm flex flex-col md:flex-row gap-4 items-center">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"></i>
+                <input type="text" id="pos-med-search" placeholder="Search medicine by Name, Generic, SKU or Barcode..." class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-primary-500 focus:bg-white shadow-sm transition-all">
+              </div>
+              <select id="pos-category-filter" class="w-full md:w-48 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-2.5 px-3 text-sm focus:outline-none focus:border-primary-500">
+                <option value="">All Categories</option>
+                <option value="Prescription Medicines">Prescription</option>
+                <option value="OTC Medicines">OTC Medicines</option>
+                <option value="Vitamins">Vitamins</option>
+                <option value="Medical Equipment">Medical Equipment</option>
+              </select>
+            </div>
+
+            <!-- Medicine Grid/Listing -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[580px] overflow-y-auto pr-2" id="pos-medicine-grid">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- POS Right Pane: Cart & Checkout Summary -->
+          <div class="lg:col-span-5 flex flex-col space-y-6">
+            <div class="glass-card p-6 rounded-2xl shadow-sm flex flex-col justify-between min-h-[640px]">
+              <div>
+                <!-- Cart Header & Customer Selection -->
+                <div class="border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
+                  <div class="flex justify-between items-center mb-3">
+                    <span class="font-bold text-slate-950 dark:text-white flex items-center gap-1.5">
+                      <i data-lucide="shopping-cart" class="w-5 h-5 text-primary-500"></i> Active Cart
+                    </span>
+                    <button onclick="clearPosCart()" class="text-xs text-danger font-semibold flex items-center gap-1">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear Cart
+                    </button>
+                  </div>
+                  <!-- Choose Customer Profile -->
+                  <div class="flex items-center space-x-2">
+                    <div class="relative flex-1">
+                      <i data-lucide="user" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5"></i>
+                      <select id="pos-customer-select" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg py-1.5 pl-8 pr-2 text-xs focus:outline-none">
+                        <option value="">Walk-in Customer</option>
+                        <!-- Loaded dynamically -->
+                      </select>
+                    </div>
+                    <button onclick="openAddCustomerModal()" class="px-2 py-1.5 bg-primary-100 dark:bg-primary-500/10 text-primary-500 rounded-lg hover:bg-primary-200 transition-colors" title="Create New Customer">
+                      <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Prescription Validation Attachment if needed -->
+                <div id="pos-prescription-notice" class="bg-red-50 dark:bg-red-500/10 border border-danger/20 p-3 rounded-xl mb-4 hidden">
+                  <div class="flex items-start space-x-2.5">
+                    <i data-lucide="shield-alert" class="w-4.5 h-4.5 text-danger mt-0.5"></i>
+                    <div class="flex-1">
+                      <h5 class="text-xs font-semibold text-danger">Prescription Validation Required</h5>
+                      <p class="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5">Schedule H/H1/X drug in cart. Attach patient details & doctor prescription.</p>
+                      <div class="mt-2 flex gap-2">
+                        <input type="text" id="pos-doctor-name" placeholder="Doctor's Name" class="bg-white dark:bg-slate-900 text-[10px] py-1 px-2 border border-slate-200 dark:border-slate-800 rounded flex-1">
+                        <input type="text" id="pos-doctor-license" placeholder="License Code" class="bg-white dark:bg-slate-900 text-[10px] py-1 px-2 border border-slate-200 dark:border-slate-800 rounded w-28">
+                      </div>
+                      <div class="mt-1.5 relative">
+                        <select id="pos-attached-prescription" class="w-full bg-white dark:bg-slate-900 text-[10px] py-1 px-2 border border-slate-200 dark:border-slate-800 rounded">
+                          <option value="">Select Existing Verified Prescription</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Current Cart Items Table -->
+                <div class="space-y-3 overflow-y-auto max-h-[280px] mb-4 pr-1" id="pos-cart-list">
+                  <!-- Empty Cart state -->
+                  <div class="text-center py-12 text-slate-400">
+                    <i data-lucide="shopping-bag" class="w-12 h-12 mx-auto stroke-1 mb-2"></i>
+                    <p class="text-sm">POS Billing cart is empty.</p>
+                    <p class="text-xs text-slate-500 mt-1">Select items from the list to start billing.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cart Summary, Coupons & Checkout -->
+              <div class="border-t border-slate-100 dark:border-slate-800 pt-4">
+                <div class="flex items-center space-x-2 mb-3">
+                  <input type="text" id="pos-coupon" placeholder="Enter coupon (e.g. WELCOME5)" class="flex-1 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg py-1.5 px-3 text-xs focus:outline-none">
+                  <button onclick="applyPosCoupon()" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold rounded-lg">Apply</button>
+                </div>
+
+                <div class="space-y-1.5 text-xs text-slate-600 dark:text-slate-400 mb-4">
+                  <div class="flex justify-between">
+                    <span>Subtotal</span>
+                    <span id="pos-subtotal">₹0.00</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span>GST (CGST + SGST)</span>
+                    <span id="pos-gst">₹0.00</span>
+                  </div>
+                  <div class="flex justify-between text-danger" id="pos-discount-row">
+                    <span>Discount</span>
+                    <span id="pos-discount">-₹0.00</span>
+                  </div>
+                  <div class="flex justify-between font-bold text-slate-900 dark:text-white text-lg pt-1.5 border-t border-slate-100 dark:border-slate-800">
+                    <span>Grand Total</span>
+                    <span id="pos-total" class="text-primary-500">₹0.00</span>
+                  </div>
+                </div>
+
+                <!-- Payment Selection -->
+                <div class="grid grid-cols-4 gap-2 mb-4">
+                  <button onclick="setPosPayment('Cash')" id="pay-cash-btn" class="flex flex-col items-center justify-center p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-primary-500 text-white font-medium">
+                    <i data-lucide="banknote" class="w-4 h-4 mb-1"></i>
+                    <span class="text-[9px]">Cash</span>
+                  </button>
+                  <button onclick="setPosPayment('UPI')" id="pay-upi-btn" class="flex flex-col items-center justify-center p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400">
+                    <i data-lucide="smartphone" class="w-4 h-4 mb-1"></i>
+                    <span class="text-[9px]">UPI / QR</span>
+                  </button>
+                  <button onclick="setPosPayment('Card')" id="pay-card-btn" class="flex flex-col items-center justify-center p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400">
+                    <i data-lucide="credit-card" class="w-4 h-4 mb-1"></i>
+                    <span class="text-[9px]">Card</span>
+                  </button>
+                  <button onclick="setPosPayment('Wallet')" id="pay-wallet-btn" class="flex flex-col items-center justify-center p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400">
+                    <i data-lucide="wallet" class="w-4 h-4 mb-1"></i>
+                    <span class="text-[9px]">Wallet</span>
+                  </button>
+                </div>
+
+                <!-- Submit / Checkout -->
+                <button onclick="checkoutPosSale()" class="w-full bg-primary-500 hover:bg-primary-600 text-white font-bold py-3 rounded-xl transition-all shadow-md shadow-primary-500/20 flex items-center justify-center gap-2">
+                  <i data-lucide="printer" class="w-5 h-5"></i> Complete and Print Invoice
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. INVENTORY MANAGEMENT PANEL -->
+      <section id="inventory-panel" class="page-transition hidden space-y-6">
+        <!-- Search, Filter & Quick Action Grid -->
+        <div class="glass-card p-6 rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex flex-wrap gap-3 items-center flex-1">
+            <div class="relative w-full md:w-72">
+              <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"></i>
+              <input type="text" id="inventory-search" placeholder="Search Inventory..." class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg py-1.5 pl-9 pr-4 text-xs focus:outline-none focus:border-primary-500">
+            </div>
+            <select id="inventory-category-filter" class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg py-1.5 px-3 text-xs focus:outline-none">
+              <option value="">All Categories</option>
+              <option value="Prescription Medicines">Prescription</option>
+              <option value="OTC Medicines">OTC Medicines</option>
+              <option value="Vitamins">Vitamins</option>
+              <option value="Medical Equipment">Medical Equipment</option>
+              <option value="First Aid">First Aid</option>
+            </select>
+            <select id="inventory-status-filter" class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg py-1.5 px-3 text-xs focus:outline-none">
+              <option value="">All Stocks</option>
+              <option value="low">Low Stock</option>
+              <option value="out">Out of Stock</option>
+              <option value="expired">Expired</option>
+              <option value="near-expiry">Near Expiry</option>
+            </select>
+          </div>
+
+          <div class="flex items-center space-x-3">
+            <button onclick="exportInventoryCSV()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs rounded-xl flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+            </button>
+            <button onclick="openAddMedicineModal()" class="px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm shadow-primary-500/10">
+              <i data-lucide="plus" class="w-4 h-4"></i> Add Medicine
+            </button>
+          </div>
+        </div>
+
+        <!-- Inventory List Card Table -->
+        <div class="glass-card rounded-2xl shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50/50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+                  <th class="py-4 px-6">ID & Image</th>
+                  <th class="py-4 px-6">Name / Brand</th>
+                  <th class="py-4 px-6">Rack</th>
+                  <th class="py-4 px-6">Batch / Expiry</th>
+                  <th class="py-4 px-6">Price (GST)</th>
+                  <th class="py-4 px-6 text-center">Stock</th>
+                  <th class="py-4 px-6 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+                <!-- Loaded via JS -->
+              </tbody>
+            </table>
+          </div>
+          <!-- Table pagination -->
+          <div class="py-4 px-6 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center text-xs text-slate-500">
+            <span id="inventory-pagination-info">Showing 1 to 8 of 8 medicines</span>
+            <div class="flex space-x-2">
+              <button class="px-2.5 py-1.5 border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900 cursor-not-allowed">Previous</button>
+              <button class="px-2.5 py-1.5 border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900 cursor-not-allowed">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. PRESCRIPTION MANAGEMENT PANEL -->
+      <section id="prescriptions-panel" class="page-transition hidden space-y-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <!-- Left Column: Prescription OCR Upload Simulator -->
+          <div class="glass-card p-6 rounded-2xl shadow-sm flex flex-col justify-between h-[480px]">
+            <div>
+              <h4 class="font-bold text-lg text-slate-900 dark:text-white mb-2">Upload Prescription</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">Process a written script using simulated smart AI OCR reader to populate medicines details.</p>
+
+              <!-- Drag & Drop Zone Simulator -->
+              <div id="prescription-dropzone" class="border-2 border-dashed border-slate-300 dark:border-slate-800 rounded-2xl p-6 text-center hover:bg-slate-50 dark:hover:bg-slate-800/20 cursor-pointer transition-all flex flex-col justify-center items-center h-52 group">
+                <i data-lucide="cloud-upload" class="w-12 h-12 text-slate-400 group-hover:text-primary-500 transition-colors mb-3 stroke-1"></i>
+                <h5 class="text-xs font-semibold">Drag and Drop your PDF or Image here</h5>
+                <p class="text-[10px] text-slate-400 mt-1">Supports PDF, PNG, JPG files up to 10MB</p>
+                <input type="file" id="prescription-file-input" class="hidden" accept="image/*,application/pdf">
+              </div>
+              <div id="upload-status" class="mt-4 text-center hidden">
+                <div class="inline-flex items-center gap-1.5 text-xs text-primary-500 font-semibold">
+                  <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
+                  <span>Simulating OCR Data Extraction...</span>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="triggerSimulatedPrescriptionOCR()" class="w-full py-2.5 bg-primary-500 hover:bg-primary-600 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5">
+              <i data-lucide="brain" class="w-4 h-4"></i> Simulate OCR Scan Demo
+            </button>
+          </div>
+
+          <!-- Right Column: Prescription History & Register List -->
+          <div class="lg:col-span-2 glass-card p-6 rounded-2xl shadow-sm space-y-4">
+            <h4 class="font-bold text-lg text-slate-900 dark:text-white">Active Prescription Register</h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+                    <th class="py-3 px-4">Script ID</th>
+                    <th class="py-3 px-4">Patient details</th>
+                    <th class="py-3 px-4">Doctor Details</th>
+                    <th class="py-3 px-4">Prescribed Medicines</th>
+                    <th class="py-3 px-4">Compliance Status</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="prescriptions-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+                  <!-- Loaded dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. CUSTOMER MANAGEMENT PANEL -->
+      <section id="customers-panel" class="page-transition hidden space-y-6">
+        <div class="glass-card p-6 rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="relative w-full md:w-80">
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"></i>
+            <input type="text" id="customer-search" placeholder="Search customer by name or phone..." class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg py-1.5 pl-9 pr-4 text-xs focus:outline-none focus:border-primary-500">
+          </div>
+          <button onclick="openAddCustomerModal()" class="px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm shadow-primary-500/10">
+            <i data-lucide="plus" class="w-4 h-4"></i> New Customer Profile
+          </button>
+        </div>
+
+        <!-- Customer List Grid -->
+        <div class="glass-card rounded-2xl shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50/50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+                  <th class="py-4 px-6">Customer Code</th>
+                  <th class="py-4 px-6">Name</th>
+                  <th class="py-4 px-6">Contact / Phone</th>
+                  <th class="py-4 px-6">Address</th>
+                  <th class="py-4 px-6">Loyalty Points</th>
+                  <th class="py-4 px-6">Tier Level</th>
+                  <th class="py-4 px-6 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="customers-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+                <!-- Loaded via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. SUPPLIERS & PO PANEL -->
+      <section id="suppliers-panel" class="page-transition hidden space-y-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <!-- Supplier List pane -->
+          <div class="glass-card p-6 rounded-2xl shadow-sm space-y-4">
+            <div class="flex justify-between items-center mb-2">
+              <h4 class="font-bold text-lg text-slate-900 dark:text-white">Supplier Directory</h4>
+              <button onclick="openAddSupplierModal()" class="text-xs text-primary-500 hover:underline flex items-center gap-1">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Supplier
+              </button>
+            </div>
+            <div id="supplier-list-container" class="space-y-3 overflow-y-auto max-h-[500px]">
+              <!-- Loaded Dynamically -->
+            </div>
+          </div>
+
+          <!-- Purchase Orders Register -->
+          <div class="lg:col-span-2 glass-card p-6 rounded-2xl shadow-sm space-y-4">
+            <div class="flex justify-between items-center">
+              <h4 class="font-bold text-lg text-slate-900 dark:text-white">Goods Purchase Orders (PO)</h4>
+              <button onclick="openCreatePOModal()" class="px-3.5 py-1.5 bg-primary-500 hover:bg-primary-600 text-white font-bold text-xs rounded-xl shadow-sm flex items-center gap-1.5">
+                <i data-lucide="shopping-bag" class="w-4 h-4"></i> Raise Purchase Order
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+                    <th class="py-3 px-4">PO Number</th>
+                    <th class="py-3 px-4">Supplier</th>
+                    <th class="py-3 px-4">Issue Date</th>
+                    <th class="py-3 px-4">Order Items</th>
+                    <th class="py-3 px-4 text-center">Grand Total</th>
+                    <th class="py-3 px-4 text-center">Status</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="po-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+                  <!-- Loaded Dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. COMPLIANCE RECORDS PANEL -->
+      <section id="compliance-panel" class="page-transition hidden space-y-8">
+        <!-- Top row: drug license trackers -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="glass-card p-5 rounded-2xl shadow-sm border-l-4 border-primary-500">
+            <h5 class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Retail Drug License (20/21)</h5>
+            <h4 class="text-base font-bold mt-2 text-slate-900 dark:text-white" id="compliance-license-num">DL-20839/KA-BGL</h4>
+            <p class="text-xs text-primary-500 mt-1 font-semibold flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Active - Expires in 45 days</p>
+          </div>
+
+          <div class="glass-card p-5 rounded-2xl shadow-sm border-l-4 border-blue-500">
+            <h5 class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">GST Registered ID</h5>
+            <h4 class="text-base font-bold mt-2 text-slate-900 dark:text-white" id="compliance-gst-num">29ABCDE1234F1Z5</h4>
+            <p class="text-xs text-emerald-500 mt-1 font-semibold flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Validated GSTIN status</p>
+          </div>
+
+          <div class="glass-card p-5 rounded-2xl shadow-sm border-l-4 border-danger">
+            <h5 class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Controlled Substance Register</h5>
+            <h4 class="text-base font-bold mt-2 text-slate-900 dark:text-white">Schedule X & H Compliance</h4>
+            <p class="text-[10px] text-slate-400 mt-1">Automatic logging activated on double-verify prescriptions.</p>
+          </div>
+        </div>
+
+        <!-- Compliance Register lists -->
+        <div class="glass-card p-6 rounded-2xl shadow-sm space-y-4">
+          <div class="flex justify-between items-center">
+            <h4 class="font-bold text-lg text-slate-900 dark:text-white">Drug Control Registers (Schedule H/H1/X & Safe Disposals)</h4>
+            <button onclick="openDisposeMedicineModal()" class="px-3.5 py-1.5 bg-danger/10 hover:bg-danger/20 text-danger font-bold text-xs rounded-xl transition-all flex items-center gap-1">
+              <i data-lucide="flame" class="w-4 h-4"></i> Record Expired Disposal
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-50/50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+                  <th class="py-3 px-4">Log ID</th>
+                  <th class="py-3 px-4">Register Category</th>
+                  <th class="py-3 px-4">Logged Transactions / Actions</th>
+                  <th class="py-3 px-4">Date</th>
+                </tr>
+              </thead>
+              <tbody id="compliance-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+                <!-- Loaded dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. REPORTS & ANALYTICS PANEL -->
+      <section id="reports-panel" class="page-transition hidden space-y-8">
+        <!-- Statistics Widget Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div class="lg:col-span-2 glass-card p-6 rounded-2xl shadow-sm">
+            <div class="flex justify-between items-center mb-6">
+              <h4 class="font-bold text-lg text-slate-900 dark:text-white">Pharmacy Revenue Ledger</h4>
+              <button onclick="downloadReport('sales')" class="text-xs text-primary-500 hover:underline flex items-center gap-1 font-semibold">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Download CSV Ledger
+              </button>
+            </div>
+            <!-- Interactive reports table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+                    <th class="py-3 px-4">Invoice ID</th>
+                    <th class="py-3 px-4">Date</th>
+                    <th class="py-3 px-4">Customer</th>
+                    <th class="py-3 px-4">Payment</th>
+                    <th class="py-3 px-4 text-center">Tax (GST)</th>
+                    <th class="py-3 px-4 text-right">Grand Total</th>
+                  </tr>
+                </thead>
+                <tbody id="reports-sales-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+                  <!-- Loaded via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Expense, Profit Margin breakout -->
+          <div class="glass-card p-6 rounded-2xl shadow-sm space-y-6">
+            <h4 class="font-bold text-lg text-slate-900 dark:text-white">Margin Analysis</h4>
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between text-xs text-slate-500 mb-1">
+                  <span>Gross Sales margin</span>
+                  <span class="font-bold text-slate-950 dark:text-white">35.4%</span>
+                </div>
+                <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div class="bg-primary-500 h-full rounded-full" style="width: 35.4%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs text-slate-500 mb-1">
+                  <span>Tax GST Payable (Outstanding)</span>
+                  <span class="font-bold text-slate-950 dark:text-white">₹8,430.00</span>
+                </div>
+                <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div class="bg-blue-500 h-full rounded-full" style="width: 62%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs text-slate-500 mb-1">
+                  <span>Dead Stock Value (Expired)</span>
+                  <span class="font-bold text-danger">₹14,700.00</span>
+                </div>
+                <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div class="bg-danger h-full rounded-full" style="width: 14.7%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-100 dark:border-slate-800 pt-6">
+              <h5 class="text-xs font-semibold text-slate-500 mb-3 uppercase">Quick Export Formats</h5>
+              <div class="grid grid-cols-2 gap-3">
+                <button onclick="downloadReport('gst')" class="p-3 text-center border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold">
+                  <i data-lucide="file-spreadsheet" class="w-5 h-5 mx-auto mb-1 text-emerald-500"></i> GST Tax Report
+                </button>
+                <button onclick="downloadReport('inventory')" class="p-3 text-center border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold">
+                  <i data-lucide="file-pie-chart" class="w-5 h-5 mx-auto mb-1 text-blue-500"></i> Stock Valuation
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. STAFF & AUDIT LOG PANEL -->
+      <section id="staff-panel" class="page-transition hidden space-y-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <!-- Left Column: Staff members and attendance logs -->
+          <div class="glass-card p-6 rounded-2xl shadow-sm space-y-4">
+            <h4 class="font-bold text-lg text-slate-900 dark:text-white">Active Shift Roster</h4>
+            <div id="staff-roster-container" class="space-y-4">
+              <!-- Loaded dynamically -->
+            </div>
+          </div>
+
+          <!-- Right Column: Audit Trail logs -->
+          <div class="lg:col-span-2 glass-card p-6 rounded-2xl shadow-sm space-y-4">
+            <h4 class="font-bold text-lg text-slate-900 dark:text-white">System Security Audit Trail</h4>
+            <p class="text-xs text-slate-500">Immutable ledger tracking software operations, stock alterations, invoices and logins.</p>
+            <div class="overflow-y-auto max-h-[440px] border border-slate-100 dark:border-slate-800 rounded-xl divide-y divide-slate-100 dark:divide-slate-800" id="audit-logs-list">
+              <!-- Loaded dynamically -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. SETTINGS PANEL -->
+      <section id="settings-panel" class="page-transition hidden space-y-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <!-- Left Column: Business settings form -->
+          <div class="lg:col-span-2 glass-card p-6 rounded-2xl shadow-sm space-y-6">
+            <h4 class="font-bold text-lg text-slate-900 dark:text-white">Business Settings Profile</h4>
+            <form id="settings-form" onsubmit="saveSettingsForm(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="flex flex-col space-y-1">
+                <label class="font-semibold text-slate-500">Pharmacy Name</label>
+                <input type="text" id="set-business-name" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+              </div>
+              <div class="flex flex-col space-y-1">
+                <label class="font-semibold text-slate-500">Registered GST Identification (GSTIN)</label>
+                <input type="text" id="set-gst-number" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+              </div>
+              <div class="flex flex-col space-y-1">
+                <label class="font-semibold text-slate-500">Retail Drug License Number</label>
+                <input type="text" id="set-drug-license" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+              </div>
+              <div class="flex flex-col space-y-1">
+                <label class="font-semibold text-slate-500">Support Contact Number</label>
+                <input type="text" id="set-phone" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+              </div>
+              <div class="flex flex-col space-y-1 md:col-span-2">
+                <label class="font-semibold text-slate-500">Support Email Address</label>
+                <input type="email" id="set-email" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+              </div>
+              <div class="flex flex-col space-y-1 md:col-span-2">
+                <label class="font-semibold text-slate-500">Business Address Location</label>
+                <textarea id="set-address" rows="3" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg"></textarea>
+              </div>
+              <div class="flex flex-col space-y-1">
+                <label class="font-semibold text-slate-500">Thermal Invoice Printer Width</label>
+                <select id="set-receipt-printer" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+                  <option value="Thermal 80mm POS-80">Thermal 80mm (Standard)</option>
+                  <option value="Thermal 58mm POS-58">Thermal 58mm (Mobile)</option>
+                  <option value="Laser Standard A4">Standard A4 Sheet</option>
+                </select>
+              </div>
+              <div class="flex flex-col space-y-1">
+                <label class="font-semibold text-slate-500">Low Stock Warning Threshold</label>
+                <input type="number" id="set-stock-threshold" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+              </div>
+
+              <div class="md:col-span-2 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                <button type="submit" class="px-5 py-2.5 bg-primary-500 hover:bg-primary-600 text-white font-bold rounded-xl shadow-md transition-all">Save Changes</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Right Column: System operations (Theme selection, Backup/Restore data) -->
+          <div class="glass-card p-6 rounded-2xl shadow-sm space-y-6">
+            <h4 class="font-bold text-lg text-slate-900 dark:text-white">System Backups</h4>
+            <div class="space-y-4 text-xs">
+              <p class="text-slate-500">Safeguard pharmacy listings, invoices, and audit registers by downloading a single-file JSON encrypted backup.</p>
+              <div class="flex flex-col space-y-2">
+                <button onclick="backupSystemData()" class="w-full py-2 bg-slate-900 dark:bg-slate-800 text-white font-semibold rounded-lg hover:bg-slate-800 dark:hover:bg-slate-700 transition-colors flex items-center justify-center gap-1.5">
+                  <i data-lucide="archive" class="w-4 h-4"></i> Download Local Database JSON Backup
+                </button>
+                <div class="relative">
+                  <input type="file" id="restore-db-file" class="hidden" accept=".json" onchange="restoreSystemData(event)">
+                  <button onclick="document.getElementById('restore-db-file').click()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-300 font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5">
+                    <i data-lucide="upload" class="w-4 h-4"></i> Restore Database from JSON
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-100 dark:border-slate-800 pt-6 space-y-4">
+              <h4 class="font-bold text-lg text-slate-900 dark:text-white">Active session details</h4>
+              <div class="space-y-2 text-xs text-slate-500">
+                <div class="flex justify-between">
+                  <span>Authorized Role:</span>
+                  <span class="font-semibold text-slate-800 dark:text-white" id="settings-role-txt">Admin</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>System Version:</span>
+                  <span class="font-semibold text-slate-800 dark:text-white">v1.2.0 (Stable)</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Session IP (Localhost):</span>
+                  <span class="font-semibold text-slate-800 dark:text-white">127.0.0.1</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DOCTORS PANEL -->
+      <section id="doctors-panel" class="page-transition hidden space-y-6">
+        <div class="glass-card p-6 rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="relative w-full md:w-80">
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"></i>
+            <input type="text" id="doctor-search" placeholder="Search doctor by name or license..." class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg py-1.5 pl-9 pr-4 text-xs focus:outline-none focus:border-primary-500">
+          </div>
+          <button onclick="openAddDoctorModal()" class="px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm shadow-primary-500/10">
+            <i data-lucide="plus" class="w-4 h-4"></i> Register Doctor
+          </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="doctors-grid">
+          <!-- Loaded dynamically -->
+        </div>
+      </section>
+
+      <!-- PAYMENTS PANEL -->
+      <section id="payments-panel" class="page-transition hidden space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="glass-card p-6 rounded-2xl shadow-sm border-l-4 border-primary-500">
+            <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Collected Today</div>
+            <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2" id="pay-today-total">₹0.00</div>
+          </div>
+          <div class="glass-card p-6 rounded-2xl shadow-sm border-l-4 border-warning">
+            <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Supplier Outstanding</div>
+            <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2" id="pay-supplier-outstanding">₹0.00</div>
+          </div>
+          <div class="glass-card p-6 rounded-2xl shadow-sm border-l-4 border-blue-500">
+            <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Transactions</div>
+            <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2" id="pay-total-txn">0</div>
+          </div>
+        </div>
+        <div class="glass-card p-6 rounded-2xl shadow-sm space-y-4">
+          <h4 class="font-bold text-lg text-slate-900 dark:text-white">Transaction Register</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-50/50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+                  <th class="py-3 px-4">Transaction ID</th>
+                  <th class="py-3 px-4">Date</th>
+                  <th class="py-3 px-4">Party Name</th>
+                  <th class="py-3 px-4">Type</th>
+                  <th class="py-3 px-4">Method</th>
+                  <th class="py-3 px-4 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="payments-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+                <!-- Loaded dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="mt-12 text-center text-xs text-slate-400 dark:text-slate-600 border-t border-slate-100 dark:border-slate-800 pt-4 pb-2">
+      <p>&copy; 2026 Medical Shop Management. Enterprise Grade Pharmacy POS Console.</p>
+    </footer>
+  </main>
+
+  <!-- ======================================================= -->
+  <!-- ================= MODALS & OVERLAYS ================= -->
+  <!-- ======================================================= -->
+
+  <!-- A. GENERIC MODAL WRAPPER BACKGROUND -->
+  <div id="modal-overlay" class="fixed inset-0 bg-slate-950/50 dark:bg-slate-950/75 z-40 hidden flex items-center justify-center p-4">
+
+    <!-- 1. Add/Edit Medicine Modal -->
+    <div id="medicine-modal" class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl shadow-2xl p-6 hidden relative animate-fadeIn max-h-[90vh] overflow-y-auto">
+      <button onclick="closeActiveModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <h3 class="text-lg font-bold text-slate-950 dark:text-white mb-4" id="medicine-modal-title">Add Medicine Listing</h3>
+      <form id="medicine-form" onsubmit="saveMedicineForm(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <input type="hidden" id="med-form-id">
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Medicine Name</label>
+          <input type="text" id="med-form-name" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Generic Formula Name</label>
+          <input type="text" id="med-form-generic" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Manufacturer Brand</label>
+          <input type="text" id="med-form-brand" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Manufacturing Company</label>
+          <input type="text" id="med-form-manufacturer" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Unique SKU Code</label>
+          <input type="text" id="med-form-sku" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Barcode Identifier</label>
+          <input type="text" id="med-form-barcode" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Batch Number</label>
+          <input type="text" id="med-form-batch" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Expiry Date</label>
+          <input type="date" id="med-form-expiry" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">GST slab rate</label>
+          <select id="med-form-gst" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+            <option value="5">5%</option>
+            <option value="12">12%</option>
+            <option value="18" selected>18%</option>
+          </select>
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Schedule Drug compliance</label>
+          <select id="med-form-schedule" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+            <option value="None">None (General OTC)</option>
+            <option value="H">Schedule H</option>
+            <option value="H1">Schedule H1</option>
+            <option value="X">Schedule X (Controlled)</option>
+          </select>
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Purchase Price (₹)</label>
+          <input type="number" step="0.01" id="med-form-purchase" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Selling POS Price (₹)</label>
+          <input type="number" step="0.01" id="med-form-selling" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Stock Count</label>
+          <input type="number" id="med-form-stock" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Min. Warning Level</label>
+          <input type="number" id="med-form-min" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Rack Section Placement</label>
+          <input type="text" id="med-form-rack" placeholder="e.g. Rack A-4" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Category</label>
+          <select id="med-form-category" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+            <option value="Prescription Medicines">Prescription Medicines</option>
+            <option value="OTC Medicines">OTC Medicines</option>
+            <option value="Vitamins">Vitamins & Nutrition</option>
+            <option value="Medical Equipment">Medical Equipment</option>
+            <option value="First Aid">First Aid Kits</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end space-x-3">
+          <button type="button" onclick="closeActiveModal()" class="px-4 py-2 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-primary-500 hover:bg-primary-600 text-white font-bold rounded-xl shadow-md">Save Medicine</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 2. Stock Adjustment Modal -->
+    <div id="stock-adjust-modal" class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl p-6 hidden relative animate-fadeIn">
+      <button onclick="closeActiveModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <h3 class="text-lg font-bold text-slate-950 dark:text-white mb-4">Inventory Stock Adjustment</h3>
+      <form id="stock-adjust-form" onsubmit="saveStockAdjustForm(event)" class="space-y-4 text-xs">
+        <input type="hidden" id="adjust-med-id">
+        <div class="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
+          <span class="text-slate-500 font-medium block">Medicine Selection:</span>
+          <span id="adjust-med-name" class="font-bold text-sm text-slate-900 dark:text-white block mt-0.5">Paracetamol 650mg</span>
+          <span id="adjust-med-current" class="text-xs text-slate-500 block mt-0.5">Current Stock: 18 units</span>
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Adjustment Type</label>
+          <select id="adjust-type" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+            <option value="Damage">Damage (Deduction)</option>
+            <option value="Expired">Expired (Deduction)</option>
+            <option value="Returned">Returned (Addition)</option>
+            <option value="Lost">Lost (Deduction)</option>
+            <option value="Transferred">Transferred (Deduction)</option>
+          </select>
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Adjusted Quantity Units</label>
+          <input type="number" id="adjust-qty" min="1" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Comments / Notes</label>
+          <textarea id="adjust-notes" rows="2" placeholder="Describe reason for inventory adjustment..." class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg"></textarea>
+        </div>
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end space-x-3">
+          <button type="button" onclick="closeActiveModal()" class="px-4 py-2 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-primary-500 hover:bg-primary-600 text-white font-bold rounded-xl shadow-md">Apply Adjustment</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 3. Add/Edit Customer Modal -->
+    <div id="customer-modal" class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl p-6 hidden relative animate-fadeIn">
+      <button onclick="closeActiveModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <h3 class="text-lg font-bold text-slate-950 dark:text-white mb-4" id="customer-modal-title">New Customer Profile</h3>
+      <form id="customer-form" onsubmit="saveCustomerForm(event)" class="space-y-4 text-xs">
+        <input type="hidden" id="cust-form-id">
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Customer Full Name</label>
+          <input type="text" id="cust-form-name" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Mobile Number (WhatsApp notifications)</label>
+          <input type="text" id="cust-form-phone" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Email Address</label>
+          <input type="email" id="cust-form-email" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Address Location</label>
+          <textarea id="cust-form-address" rows="2" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg"></textarea>
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Membership Tier</label>
+          <select id="cust-form-membership" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+            <option value="Regular">Regular</option>
+            <option value="Silver">Silver Tier</option>
+            <option value="Gold">Gold Tier</option>
+          </select>
+        </div>
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end space-x-3">
+          <button type="button" onclick="closeActiveModal()" class="px-4 py-2 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-primary-500 hover:bg-primary-600 text-white font-bold rounded-xl shadow-md">Create Profile</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 4. Add Supplier Modal -->
+    <div id="supplier-modal" class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl p-6 hidden relative animate-fadeIn">
+      <button onclick="closeActiveModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <h3 class="text-lg font-bold text-slate-950 dark:text-white mb-4">Add Pharmacy Supplier</h3>
+      <form id="supplier-form" onsubmit="saveSupplierForm(event)" class="space-y-4 text-xs">
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Company Name</label>
+          <input type="text" id="sup-form-name" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Supplier GST Number (GSTIN)</label>
+          <input type="text" id="sup-form-gst" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Contact Number</label>
+          <input type="text" id="sup-form-contact" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Supplier Email</label>
+          <input type="email" id="sup-form-email" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Office Address Location</label>
+          <textarea id="sup-form-address" rows="2" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg"></textarea>
+        </div>
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end space-x-3">
+          <button type="button" onclick="closeActiveModal()" class="px-4 py-2 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-primary-500 hover:bg-primary-600 text-white font-bold rounded-xl shadow-md">Save Supplier</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 5. Create Purchase Order Modal -->
+    <div id="po-modal" class="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl shadow-2xl p-6 hidden relative animate-fadeIn max-h-[90vh] overflow-y-auto">
+      <button onclick="closeActiveModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <h3 class="text-lg font-bold text-slate-950 dark:text-white mb-4">Raise Purchase Order (PO)</h3>
+      <form id="po-form" onsubmit="savePOForm(event)" class="space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col space-y-1">
+            <label class="font-semibold text-slate-500">Select Supplier</label>
+            <select id="po-form-supplier" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+              <!-- Loaded dynamically -->
+            </select>
+          </div>
+          <div class="flex flex-col space-y-1">
+            <label class="font-semibold text-slate-500">Expected Delivery Date</label>
+            <input type="date" id="po-form-delivery" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+          </div>
+        </div>
+
+        <div class="border-t border-slate-100 dark:border-slate-800 pt-3">
+          <div class="flex justify-between items-center mb-2">
+            <label class="font-semibold text-slate-900 dark:text-white">Order Medicines List</label>
+            <button type="button" onclick="addMedicineRowToPO()" class="text-xs text-primary-500 hover:underline flex items-center gap-1 font-semibold">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Line Item
+            </button>
+          </div>
+          <div class="space-y-2" id="po-form-items-list">
+            <!-- Dynamic order item rows -->
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+          <div class="text-sm font-bold text-slate-900 dark:text-white">
+            Est. Total: <span id="po-form-total-display" class="text-primary-500">₹0.00</span>
+          </div>
+          <div class="flex space-x-3">
+            <button type="button" onclick="closeActiveModal()" class="px-4 py-2 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+            <button type="submit" class="px-5 py-2 bg-primary-500 hover:bg-primary-600 text-white font-bold rounded-xl shadow-md">Raise Order</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- 6. Dispose Medicine Modal -->
+    <div id="dispose-modal" class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl p-6 hidden relative animate-fadeIn">
+      <button onclick="closeActiveModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <h3 class="text-lg font-bold text-slate-950 dark:text-white mb-4">Record Expired Medicine Disposal</h3>
+      <p class="text-xs text-slate-500 mb-4">Permanently log incineration or safe chemistry destruction of toxic, expired, or corrupted stocks.</p>
+      <form id="dispose-form" onsubmit="saveDisposeForm(event)" class="space-y-4 text-xs">
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Select Expired Item</label>
+          <select id="dispose-form-med" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+            <!-- Loaded dynamically with expired batches -->
+          </select>
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Incineration Units Count</label>
+          <input type="number" id="dispose-form-qty" min="1" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Safety Verification Comments</label>
+          <textarea id="dispose-form-notes" rows="2" placeholder="e.g. Incinerated in state containment bin..." required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg"></textarea>
+        </div>
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end space-x-3">
+          <button type="button" onclick="closeActiveModal()" class="px-4 py-2 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-danger hover:bg-danger/90 text-white font-bold rounded-xl shadow-md">Log Disposal</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 7. Print Receipt Thermal Invoice Modal -->
+    <div id="print-receipt-modal" class="bg-white text-black p-6 rounded-lg w-full max-w-sm hidden relative border border-slate-300 shadow-xl max-h-[85vh] overflow-y-auto font-mono text-xs">
+      <!-- Receipt Content (Thermal printer 80mm styled) -->
+      <div id="receipt-content-target">
+        <!-- Built dynamically on POS checkout -->
+      </div>
+      <div class="mt-6 flex justify-between gap-3 no-print">
+        <button onclick="closeActiveModal()" class="flex-1 py-2 border border-slate-300 rounded font-semibold text-center bg-slate-100 hover:bg-slate-200">Close</button>
+        <button onclick="window.print()" class="flex-1 py-2 bg-primary-500 hover:bg-primary-600 text-white font-bold rounded text-center">Print thermal</button>
+      </div>
+    </div>
+
+    <!-- 8. Add Doctor Modal -->
+    <div id="doctor-modal" class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl p-6 hidden relative animate-fadeIn">
+      <button onclick="closeActiveModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <h3 class="text-lg font-bold text-slate-950 dark:text-white mb-4">Register Prescribing Doctor</h3>
+      <form id="doctor-form" onsubmit="saveDoctorForm(event)" class="space-y-4 text-xs">
+        <input type="hidden" id="doc-form-id">
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Doctor Full Name</label>
+          <input type="text" id="doc-form-name" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Medical Council License No.</label>
+          <input type="text" id="doc-form-license" required placeholder="e.g. KMC-12345" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Medical Specialization</label>
+          <input type="text" id="doc-form-spec" required placeholder="e.g. General Medicine" class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="flex flex-col space-y-1">
+          <label class="font-semibold text-slate-500">Affiliated Hospital / Clinic</label>
+          <input type="text" id="doc-form-hospital" required class="p-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg">
+        </div>
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end space-x-3">
+          <button type="button" onclick="closeActiveModal()" class="px-4 py-2 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-primary-500 hover:bg-primary-600 text-white font-bold rounded-xl shadow-md">Register Doctor</button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+
+  <!-- ================= TOAST NOTIFICATION CONTAINER ================= -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col space-y-3 max-w-sm pointer-events-none">
+    <!-- Toasts loaded dynamically via JS -->
+  </div>
+
+  <!-- Loading State Loader Skeleton -->
+  <div id="global-page-loader" class="fixed inset-0 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 hidden">
+    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-xl flex items-center space-x-4 border border-slate-150 dark:border-slate-700">
+      <i data-lucide="loader-2" class="w-8 h-8 text-primary-500 animate-spin"></i>
+      <span class="text-sm font-semibold">Processing Data...</span>
+    </div>
+  </div>
+
+  <!-- Core Javascript code -->
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
+
+
