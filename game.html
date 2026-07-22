@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Steering Wheel Racing Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #2c3e50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            overflow: hidden;
+        }
+        h1 {
+            margin: 10px 0;
+        }
+        #game-container {
+            position: relative;
+            width: 400px;
+            height: 600px;
+            background-color: #7f8c8d;
+            border: 4px solid #34495e;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+        .road-line {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 40px;
+            background-color: white;
+        }
+        #player-car {
+            position: absolute;
+            bottom: 20px;
+            left: 175px;
+            width: 50px;
+            height: 80px;
+            background-color: #e74c3c;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: transform 0.1s;
+        }
+        .enemy-car {
+            position: absolute;
+            width: 50px;
+            height: 80px;
+            background-color: #3498db;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        #score-board {
+            margin-top: 10px;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        #instructions {
+            margin-top: 15px;
+            text-align: center;
+            max-width: 600px;
+            font-size: 14px;
+            color: #bdc3c7;
+        }
+        #game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0,0,0,0.8);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+            width: 80%;
+        }
+        #game-over h2 {
+            color: #e74c3c;
+            margin-top: 0;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #2ecc71;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #27ae60;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Virtual Racing</h1>
+    <div id="score-board">Score: <span id="score">0</span> | Speed: <span id="speed">0</span> mph</div>
+
+    <div id="game-container">
+        <!-- Road lines will be generated here -->
+        <div id="player-car"></div>
+        <div id="game-over">
+            <h2>CRASHED!</h2>
+            <p>Final Score: <span id="final-score">0</span></p>
+            <button onclick="resetGame()">Restart Game</button>
+        </div>
+    </div>
+
+    <div id="instructions">
+        <p><strong>Controls:</strong> Run the `steering_wheel.py` script. Hold two fists out to steer left/right (Arrow Keys) and accelerate (Up Arrow). Open hands to brake (Down Arrow).</p>
+    </div>
+
+    <script>
+        const container = document.getElementById('game-container');
+        const player = document.getElementById('player-car');
+        const scoreElement = document.getElementById('score');
+        const speedElement = document.getElementById('speed');
+        const gameOverScreen = document.getElementById('game-over');
+        const finalScoreElement = document.getElementById('final-score');
+
+        let isGameOver = false;
+        let score = 0;
+        let speed = 5;
+        let roadLines = [];
+        let enemies = [];
+        let animationId;
+
+        let keys = {
+            ArrowUp: false,
+            ArrowDown: false,
+            ArrowLeft: false,
+            ArrowRight: false
+        };
+
+        let playerPos = {
+            x: 175,
+            y: 20
+        };
+
+        // Initialize road lines
+        for(let i=0; i<6; i++) {
+            let line = document.createElement('div');
+            line.className = 'road-line';
+            line.style.top = (i * 100) + 'px';
+            container.appendChild(line);
+            roadLines.push({ element: line, y: i * 100 });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if(keys.hasOwnProperty(e.key)) {
+                keys[e.key] = true;
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if(keys.hasOwnProperty(e.key)) {
+                keys[e.key] = false;
+                e.preventDefault();
+            }
+        });
+
+        function spawnEnemy() {
+            let enemy = document.createElement('div');
+            enemy.className = 'enemy-car';
+            // Random x between 10 and 340 (400 - 50 - 10)
+            let randomX = Math.floor(Math.random() * 330) + 10;
+            enemy.style.left = randomX + 'px';
+            enemy.style.top = '-100px';
+            
+            // Random colors for enemies
+            const colors = ['#3498db', '#f1c40f', '#9b59b6', '#e67e22'];
+            enemy.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            container.appendChild(enemy);
+            enemies.push({ element: enemy, x: randomX, y: -100 });
+        }
+
+        function checkCollision(enemy) {
+            let pRect = player.getBoundingClientRect();
+            let eRect = enemy.element.getBoundingClientRect();
+
+            // Margin for slightly more forgiving collision
+            let margin = 5;
+
+            return !(
+                pRect.top > eRect.bottom - margin ||
+                pRect.bottom < eRect.top + margin ||
+                pRect.right < eRect.left + margin ||
+                pRect.left > eRect.right - margin
+            );
+        }
+
+        function update() {
+            if(isGameOver) return;
+
+            // Update player movement
+            if(keys.ArrowLeft && playerPos.x > 0) {
+                playerPos.x -= 5;
+                player.style.transform = 'rotate(-10deg)';
+            } else if(keys.ArrowRight && playerPos.x < 350) {
+                playerPos.x += 5;
+                player.style.transform = 'rotate(10deg)';
+            } else {
+                player.style.transform = 'rotate(0deg)';
+            }
+
+            // Speed control
+            if(keys.ArrowUp) {
+                speed = Math.min(speed + 0.1, 15);
+            } else if(keys.ArrowDown) {
+                speed = Math.max(speed - 0.2, 3);
+            } else {
+                // Natural deceleration
+                if(speed > 5) speed -= 0.05;
+                if(speed < 5) speed += 0.05;
+            }
+            
+            player.style.left = playerPos.x + 'px';
+
+            // Animate road lines
+            roadLines.forEach(line => {
+                line.y += speed;
+                if(line.y > 600) {
+                    line.y = -100;
+                }
+                line.element.style.top = line.y + 'px';
+            });
+
+            // Update score
+            score += Math.floor(speed / 5);
+            scoreElement.innerText = score;
+            speedElement.innerText = Math.floor(speed * 10);
+
+            // Manage enemies
+            if(Math.random() < (0.02 * (speed/5))) {
+                spawnEnemy();
+            }
+
+            for(let i = enemies.length - 1; i >= 0; i--) {
+                let enemy = enemies[i];
+                // Enemies move slower than road so they appear to be moving forward too, but slower than player
+                enemy.y += (speed - 2); 
+                enemy.element.style.top = enemy.y + 'px';
+
+                if(checkCollision(enemy)) {
+                    gameOver();
+                }
+
+                if(enemy.y > 600) {
+                    enemy.element.remove();
+                    enemies.splice(i, 1);
+                }
+            }
+
+            animationId = requestAnimationFrame(update);
+        }
+
+        function gameOver() {
+            isGameOver = true;
+            cancelAnimationFrame(animationId);
+            gameOverScreen.style.display = 'block';
+            finalScoreElement.innerText = score;
+        }
+
+        function resetGame() {
+            // Remove existing enemies
+            enemies.forEach(e => e.element.remove());
+            enemies = [];
+            
+            // Reset state
+            score = 0;
+            speed = 5;
+            playerPos.x = 175;
+            isGameOver = false;
+            gameOverScreen.style.display = 'none';
+            
+            update();
+        }
+
+        // Start game loop
+        update();
+
+    </script>
+</body>
+</html>
